@@ -4,11 +4,19 @@ public struct Snippet: Codable, Identifiable, Hashable {
     public var id: UUID
     public var title: String
     public var text: String
+    /// Set for image snippets (imported image clips); `text` is then empty.
+    public var imagePNG: Data?
 
-    public init(id: UUID = UUID(), title: String, text: String) {
+    public init(id: UUID = UUID(), title: String, text: String, imagePNG: Data? = nil) {
         self.id = id
         self.title = title
         self.text = text
+        self.imagePNG = imagePNG
+    }
+
+    /// The snippet as a clip, so menus and pasting handle it exactly like clipboard history.
+    public var clip: ClipItem {
+        ClipItem(title: title, items: [imagePNG.map { [PasteboardTypes.png: $0] } ?? [PasteboardTypes.string: Data(text.utf8)]])
     }
 }
 
@@ -57,7 +65,7 @@ public struct SnippetLibrary: Codable, Equatable {
         for folder in other.folders {
             folders.append(SnippetFolder(
                 name: folder.name,
-                snippets: folder.snippets.map { Snippet(title: $0.title, text: $0.text) }
+                snippets: folder.snippets.map { Snippet(title: $0.title, text: $0.text, imagePNG: $0.imagePNG) }
             ))
         }
     }

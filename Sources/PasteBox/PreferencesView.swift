@@ -172,7 +172,11 @@ private struct SnippetsTab: View {
         if let snippet = binding(for: model.selection) {
             VStack(alignment: .leading) {
                 TextField("Title", text: snippet.title)
-                TextEditor(text: snippet.text)
+                if let png = snippet.wrappedValue.imagePNG, let image = NSImage(data: png) {
+                    Image(nsImage: image).resizable().scaledToFit()
+                } else {
+                    TextEditor(text: snippet.text)
+                }
             }
             .id(model.selection)
         } else {
@@ -211,9 +215,9 @@ private struct SnippetsTab: View {
         panel.allowedContentTypes = [.json]
         guard panel.runModal() == .OK, let url = panel.url else { return }
         do {
-            let imported = try SnippetLibrary.importing(Data(contentsOf: url))
+            let (imported, skipped) = try SnippetLibrary.importingAny(Data(contentsOf: url))
             model.snippets.merge(imported)
-            model.message = nil
+            model.message = skipped == 0 ? nil : "Imported. Skipped \(skipped) empty clip(s) with no text or image."
         } catch {
             model.message = "Could not import \(url.lastPathComponent): \(error.localizedDescription)"
         }

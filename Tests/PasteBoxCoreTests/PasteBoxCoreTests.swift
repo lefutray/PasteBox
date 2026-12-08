@@ -134,4 +134,57 @@ final class PasteBoxCoreTests: XCTestCase {
         XCTAssertEqual(lib.folders[0].snippets, [])
         XCTAssertEqual(lib.folders[1].snippets, [snippet])
     }
+
+    func testMergeKeepsImages() {
+        var lib = SnippetLibrary(folders: [])
+        lib.merge(SnippetLibrary(folders: [SnippetFolder(name: "F", snippets: [Snippet(title: "i", text: "", imagePNG: Data([1, 2]))])]))
+        XCTAssertEqual(lib.folders[0].snippets[0].imagePNG, Data([1, 2]))
+    }
+
+    // MARK: CopyPasteBox import
+
+    // Same layout as a real CopyPasteBox version 1 export, with made-up content.
+    private let copyPasteBoxExport = """
+    {
+      "exportedAt" : "2026-12-08T17:20:41Z",
+      "favorites" : [
+        {"appBundleID" : "com.example.app", "content" : "first line\\nsecond", "isFavorite" : true, "timestamp" : "2026-12-08T17:09:06Z"},
+        {"appBundleID" : "com.example.app", "imageHeight" : 1, "imagePNG" : "iVBORw0KGgo=", "imageWidth" : 2, "isFavorite" : true, "timestamp" : "2026-12-08T12:53:58Z"},
+        {"appBundleID" : "com.example.app", "content" : "https:\\/\\/example.com\\/", "isFavorite" : true, "timestamp" : "2026-12-07T14:02:14Z"},
+        {"appBundleID" : "com.example.app", "content" : "  ", "isFavorite" : true, "timestamp" : "2026-12-07T14:02:14Z"}
+      ],
+      "folders" : [
+        {"clips" : [{"appBundleID" : "com.example.app", "content" : "inside", "isFavorite" : false, "timestamp" : "2026-12-08T17:00:00Z"}],
+         "createdAt" : "2026-12-08T17:00:00Z", "id" : "6F9619FF-8B86-D011-B42D-00C04FC964FF", "name" : "Work"},
+        {"clips" : [], "createdAt" : "2026-12-08T17:00:00Z", "id" : "7F9619FF-8B86-D011-B42D-00C04FC964FF", "name" : "Empty"}
+      ],
+      "version" : 1
+    }
+    """
+
+    func testImportsCopyPasteBoxExport() throws {
+        let (lib, skipped) = try SnippetLibrary.importingAny(Data(copyPasteBoxExport.utf8))
+        XCTAssertEqual(skipped, 1)  // the blank favorite
+        XCTAssertEqual(lib.folders.map(\.name), ["Favorites", "Work", "Empty"])
+        let favorites = lib.folders[0].snippets
+        XCTAssertEqual(favorites.map(\.title), ["first line", "Image 2×1", "https://example.com/"])
+        XCTAssertEqual(favorites[0].text, "first line\nsecond")
+        XCTAssertEqual(favorites[0].clip.text, "first line\nsecond")
+        let png = Data([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A])
+        XCTAssertEqual(favorites[1].imagePNG, png)
+        XCTAssertEqual(favorites[1].clip.items, [[PasteboardTypes.png: png]])
+        XCTAssertEqual(lib.folders[1].snippets.map(\.text), ["inside"])
+    }
+
+    func testImportAnyStillReadsPasteBoxExports() throws {
+        let lib = library()
+        let (imported, skipped) = try SnippetLibrary.importingAny(lib.exportData())
+        XCTAssertEqual(imported, lib)
+        XCTAssertEqual(skipped, 0)
+    }
+
+    func testCopyPasteBoxUnknownVersionThrows() {
+        let v2 = copyPasteBoxExport.replacingOccurrences(of: "\"version\" : 1", with: "\"version\" : 2")
+        XCTAssertThrowsError(try SnippetLibrary.importingAny(Data(v2.utf8)))
+    }
 }

@@ -15,13 +15,6 @@ enum Paster {
         return pasteboard.changeCount
     }
 
-    static func writeText(_ text: String) -> Int {
-        let pasteboard = NSPasteboard.general
-        pasteboard.clearContents()
-        pasteboard.setString(text, forType: .string)
-        return pasteboard.changeCount
-    }
-
     /// Posts ⌘V to the frontmost app; needs Accessibility trust.
     static func pasteCommandV() {
         // shortcut: kVK_ANSI_V is the QWERTY key position, translate with UCKeyTranslate when non-QWERTY users report wrong pastes

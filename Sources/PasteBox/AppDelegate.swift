@@ -104,8 +104,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     @objc private func pickSnippet(_ sender: NSMenuItem) {
-        guard let text = sender.representedObject as? String else { return }
-        monitor.ignoreChangeCount = Paster.writeText(text)
+        guard let clip = sender.representedObject as? ClipItem else { return }
+        monitor.ignoreChangeCount = Paster.write(clip, to: .general)
         deliver()
     }
 

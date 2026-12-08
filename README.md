@@ -31,7 +31,7 @@ PasteBox shows a clipboard icon in the menu bar and has no Dock icon.
 ## Data
 
 - History: `~/Library/Application Support/PasteBox/history.plist`
-- Snippets: `~/Library/Application Support/PasteBox/snippets.json`. Preferences > Snippets can export them to JSON and import files made by Export. Imported folders are added next to your existing ones.
+- Snippets: `~/Library/Application Support/PasteBox/snippets.json`. Preferences > Snippets can export them to JSON and import files made by Export or by CopyPasteBox's export (its favorites become a "Favorites" folder, its folders keep their names, image clips become image snippets). Imported folders are added next to your existing ones.
 - Settings (history size, auto paste, excluded apps) live in the app's user defaults.
 
 Clips marked concealed or transient (as password managers mark them) are never recorded, nor are clips copied while an excluded app is frontmost.

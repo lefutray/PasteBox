@@ -26,7 +26,8 @@ enum MenuBuilder {
             for snippet in folder.snippets {
                 let item = NSMenuItem(title: snippet.title, action: action, keyEquivalent: "")
                 item.target = target
-                item.representedObject = snippet.text
+                item.representedObject = snippet.clip
+                item.image = image(for: snippet.clip)
                 submenu.addItem(item)
             }
             menu.addItem(withTitle: folder.name, action: nil, keyEquivalent: "").submenu = submenu
