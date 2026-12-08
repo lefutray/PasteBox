@@ -9,6 +9,17 @@ rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$(swift build -c release --show-bin-path)/PasteBox" "$APP/Contents/MacOS/PasteBox"
 
+# App icon: every size iconutil expects, scaled down from the 1024 px master (sips and iconutil ship with macOS).
+# shortcut: a flat .icns, not a Liquid Glass .icon; compiling one with actool needs full Xcode.
+ICONSET="$(mktemp -d)/PasteBox.iconset"
+mkdir -p "$ICONSET"
+for size in 16 32 128 256 512; do
+    sips -z "$size" "$size" Icon/AppIcon-1024.png --out "$ICONSET/icon_${size}x${size}.png" >/dev/null
+    sips -z $((size * 2)) $((size * 2)) Icon/AppIcon-1024.png --out "$ICONSET/icon_${size}x${size}@2x.png" >/dev/null
+done
+iconutil -c icns "$ICONSET" -o "$APP/Contents/Resources/PasteBox.icns"
+rm -rf "$(dirname "$ICONSET")"
+
 # CFBundleIdentifier is a placeholder: change it to your own reverse-DNS id.
 cat > "$APP/Contents/Info.plist" <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>
@@ -20,6 +31,8 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
     <key>CFBundleName</key>
     <string>PasteBox</string>
     <key>CFBundleExecutable</key>
+    <string>PasteBox</string>
+    <key>CFBundleIconFile</key>
     <string>PasteBox</string>
     <key>CFBundlePackageType</key>
     <string>APPL</string>

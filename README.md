@@ -57,3 +57,5 @@ In Icon Composer (Apple Design Resources, or bundled with Xcode 26+), drag in th
 | Tray | `5-tray`, `6-tray-handle` | `#22C7A9`, white | gray, white |
 
 Set the canvas background to a vertical gradient from `#5E7BFF` to `#3B3FD1`, or import `Icon/background.svg`.
+
+`scripts/make-app.sh` builds the app's `.icns` from `Icon/AppIcon-1024.png`: the preview rendered on the macOS grid (an 824 px rounded square centered on a transparent 1024 px canvas). If you change the layers, re-export that PNG.
