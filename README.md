@@ -36,13 +36,25 @@ PasteBox shows a clipboard icon in the menu bar and has no Dock icon.
 
 Clips marked concealed or transient (as password managers mark them) are never recorded, nor are clips copied while an excluded app is frontmost.
 
+## Updating
+
+Choose **Update PasteBox…** in PasteBox's menu, or double-click `Update PasteBox.command` in this folder. A Terminal window shows the progress: it pulls the latest code, rebuilds, and only after a successful build replaces `/Applications/PasteBox.app` and relaunches it. If the installed app is already current, it says so and stops. The menu item appears in apps built with `scripts/make-app.sh`, as long as this clone stays where it was built.
+
+To keep the Accessibility permission across updates, create a signing certificate once:
+
+1. Open Keychain Access, then choose Keychain Access > Certificate Assistant > Create a Certificate….
+2. Name: `PasteBox`. Identity Type: Self-Signed Root. Certificate Type: Code Signing. Click Create.
+3. Run the next update. If macOS asks whether `codesign` may use the key, choose Always Allow. Then grant Accessibility one last time.
+
+`scripts/make-app.sh` signs with that certificate when it exists, and falls back to ad-hoc signing otherwise.
+
 ## Limitations
 
 - Shortcuts are fixed and use QWERTY key positions.
 - The clipboard is polled every 0.5 s, and the excluded-app check uses whichever app is frontmost at that moment.
 - Clips over about 20 MB are skipped, because each change rewrites the whole history file.
 - History is stored unencrypted.
-- The app is ad-hoc signed, so after each rebuild macOS may stop trusting it for Accessibility. Remove PasteBox from the Accessibility list and add it again.
+- Without the `PasteBox` signing certificate (see Updating), the app is ad-hoc signed, so after each rebuild macOS stops trusting it for Accessibility. Remove PasteBox from the Accessibility list and add it again.
 
 ## App icon
 

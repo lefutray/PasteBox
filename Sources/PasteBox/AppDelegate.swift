@@ -17,6 +17,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// App that was frontmost before a popup activated PasteBox; it gets focus back to receive the paste.
     private var previousApp: NSRunningApplication?
     private var preferencesWindow: NSWindow?
+    private var terminationSource: DispatchSourceSignal?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         UserDefaults.standard.register(defaults: ["historyLimit": 30, "autoPaste": true, "excludedBundleIDs": [String]()])
@@ -54,6 +55,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         HotKeys.register(keyCode: kVK_ANSI_V, modifiers: cmdKey | optionKey) { self.pastePrevious() }
 
         if model.autoPaste { Paster.ensureAccessibility(prompt: true) }
+
+        // The updater stops the app with SIGTERM; quit through AppKit so pending saves are flushed.
+        signal(SIGTERM, SIG_IGN)
+        terminationSource = DispatchSource.makeSignalSource(signal: SIGTERM, queue: .main)
+        terminationSource?.setEventHandler { NSApp.terminate(nil) }
+        terminationSource?.resume()
     }
 
     func applicationWillTerminate(_ notification: Notification) {
@@ -70,6 +77,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             MenuBuilder.snippetsMenu(model.snippets, action: #selector(pickSnippet(_:)), target: self)
         menu.addItem(.separator())
         menu.addItem(withTitle: "Clear History", action: #selector(clearHistory), keyEquivalent: "").target = self
+        if let script = updateScript {
+            let item = menu.addItem(withTitle: "Update PasteBox…", action: #selector(updatePasteBox(_:)), keyEquivalent: "")
+            item.target = self
+            item.representedObject = script
+        }
         menu.addItem(withTitle: "Preferences…", action: #selector(openPreferences), keyEquivalent: ",").target = self
         menu.addItem(withTitle: "Quit PasteBox", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
     }
@@ -134,6 +146,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc private func clearHistory() {
         history.clear()
         saveHistory()
+    }
+
+    /// The clone's update script, when this build came from scripts/make-app.sh and the clone is still there.
+    private var updateScript: URL? {
+        guard let source = Bundle.main.object(forInfoDictionaryKey: "PasteBoxSourcePath") as? String else { return nil }
+        let script = URL(fileURLWithPath: source).appendingPathComponent("Update PasteBox.command")
+        return FileManager.default.fileExists(atPath: script.path) ? script : nil
+    }
+
+    /// Runs the update script in Terminal, which shows the build's progress and any error.
+    @objc private func updatePasteBox(_ sender: NSMenuItem) {
+        guard let script = sender.representedObject as? URL else { return }
+        NSWorkspace.shared.open(script)
     }
 
     @objc private func openPreferences() {

@@ -46,5 +46,15 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
 </plist>
 PLIST
 
-codesign --force --sign - "$APP"
+# Lets the installed app find its clone ("Update PasteBox…") and tell whether it is current.
+plutil -insert PasteBoxSourcePath -string "$PWD" "$APP/Contents/Info.plist"
+plutil -insert PasteBoxCommit -string "$(git rev-parse HEAD)" "$APP/Contents/Info.plist"
+
+# A stable signing identity keeps the Accessibility permission across rebuilds. Ad-hoc signing changes the app's
+# identity on every build, so macOS asks for the permission again. See "Updating" in the README.
+if security find-identity -p codesigning | grep -q '"PasteBox"'; then
+    codesign --force --sign "PasteBox" "$APP"
+else
+    codesign --force --sign - "$APP"
+fi
 echo "Built $APP"
