@@ -14,6 +14,12 @@ final class AppModel: ObservableObject {
             onLimitChange(historyLimit)
         }
     }
+    // View state lives here instead of @State: on the macOS 27 SDK @State is a macro whose plugin ships only with full Xcode.
+    @Published var accessibilityTrusted = Paster.ensureAccessibility(prompt: false)
+    @Published var selection: Snippet.ID?
+    @Published var renaming: SnippetFolder.ID?
+    @Published var newName = ""
+    @Published var message: String?
     var onSnippetsChange: (SnippetLibrary) -> Void = { _ in }
     var onLimitChange: (Int) -> Void = { _ in }
     var onClearHistory: () -> Void = {}
@@ -42,14 +48,13 @@ struct PreferencesView: View {
 
 private struct GeneralTab: View {
     @ObservedObject var model: AppModel
-    @State private var trusted = Paster.ensureAccessibility(prompt: false)
 
     var body: some View {
         Form {
             Stepper("History size: \(model.historyLimit)", value: $model.historyLimit, in: 5...200)
             Toggle("Paste automatically", isOn: $model.autoPaste)
             HStack {
-                Text(trusted ? "Accessibility access: allowed." : "Accessibility access: not allowed. Chosen clips are copied but not pasted.")
+                Text(model.accessibilityTrusted ? "Accessibility access: allowed." : "Accessibility access: not allowed. Chosen clips are copied but not pasted.")
                 Button("Open Accessibility Settings") {
                     NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)
                 }
@@ -58,7 +63,7 @@ private struct GeneralTab: View {
         }
         // Re-check when the user comes back from System Settings.
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
-            trusted = Paster.ensureAccessibility(prompt: false)
+            model.accessibilityTrusted = Paster.ensureAccessibility(prompt: false)
         }
     }
 }
@@ -95,10 +100,6 @@ private struct ExcludedAppsTab: View {
 
 private struct SnippetsTab: View {
     @ObservedObject var model: AppModel
-    @State private var selection: Snippet.ID?
-    @State private var renaming: SnippetFolder.ID?
-    @State private var newName = ""
-    @State private var message: String?
 
     var body: some View {
         VStack(alignment: .leading) {
@@ -116,14 +117,14 @@ private struct SnippetsTab: View {
             HStack {
                 Button("Import…", action: importSnippets)
                 Button("Export…", action: exportSnippets)
-                if let message { Text(message).foregroundColor(.red) }
+                if let message = model.message { Text(message).foregroundColor(.red) }
             }
         }
-        .alert("Rename Folder", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
-            TextField("Name", text: $newName)
+        .alert("Rename Folder", isPresented: Binding(get: { model.renaming != nil }, set: { if !$0 { model.renaming = nil } })) {
+            TextField("Name", text: $model.newName)
             Button("Rename") {
-                if let index = model.snippets.folders.firstIndex(where: { $0.id == renaming }) {
-                    model.snippets.folders[index].name = newName
+                if let index = model.snippets.folders.firstIndex(where: { $0.id == model.renaming }) {
+                    model.snippets.folders[index].name = model.newName
                 }
             }
             Button("Cancel", role: .cancel) {}
@@ -131,7 +132,7 @@ private struct SnippetsTab: View {
     }
 
     private var snippetList: some View {
-        List(selection: $selection) {
+        List(selection: $model.selection) {
             ForEach($model.snippets.folders) { $folder in
                 Section {
                     ForEach(folder.snippets) { snippet in
@@ -139,12 +140,12 @@ private struct SnippetsTab: View {
                             .contextMenu { snippetMenu(snippet, in: folder) }
                             .tag(snippet.id)
                     }
-                    .onMove { folder.snippets.move(fromOffsets: $0, toOffset: $1) }
+                    .onMove { $folder.wrappedValue.snippets.move(fromOffsets: $0, toOffset: $1) }
                 } header: {
                     Text(folder.name).contextMenu {
                         Button("Rename…") {
-                            newName = folder.name
-                            renaming = folder.id
+                            model.newName = folder.name
+                            model.renaming = folder.id
                         }
                         Button("Delete Folder") { model.snippets.folders.removeAll { $0.id == folder.id } }
                     }
@@ -168,12 +169,12 @@ private struct SnippetsTab: View {
     }
 
     @ViewBuilder private var editor: some View {
-        if let snippet = binding(for: selection) {
+        if let snippet = binding(for: model.selection) {
             VStack(alignment: .leading) {
                 TextField("Title", text: snippet.title)
                 TextEditor(text: snippet.text)
             }
-            .id(selection)
+            .id(model.selection)
         } else {
             Text("Select a snippet to edit it.")
                 .foregroundColor(.secondary)
@@ -199,10 +200,10 @@ private struct SnippetsTab: View {
             model.snippets.folders.append(SnippetFolder(name: "General", snippets: []))
         }
         // New snippets go into the folder of the current selection, else the first folder.
-        let index = model.snippets.folders.firstIndex { folder in folder.snippets.contains { $0.id == selection } } ?? 0
+        let index = model.snippets.folders.firstIndex { folder in folder.snippets.contains { $0.id == model.selection } } ?? 0
         let snippet = Snippet(title: "New Snippet", text: "")
         model.snippets.folders[index].snippets.append(snippet)
-        selection = snippet.id
+        model.selection = snippet.id
     }
 
     private func importSnippets() {
@@ -212,9 +213,9 @@ private struct SnippetsTab: View {
         do {
             let imported = try SnippetLibrary.importing(Data(contentsOf: url))
             model.snippets.merge(imported)
-            message = nil
+            model.message = nil
         } catch {
-            message = "Could not import \(url.lastPathComponent): \(error.localizedDescription)"
+            model.message = "Could not import \(url.lastPathComponent): \(error.localizedDescription)"
         }
     }
 
@@ -225,9 +226,9 @@ private struct SnippetsTab: View {
         guard panel.runModal() == .OK, let url = panel.url else { return }
         do {
             try model.snippets.exportData().write(to: url, options: .atomic)
-            message = nil
+            model.message = nil
         } catch {
-            message = "Could not export snippets: \(error.localizedDescription)"
+            model.message = "Could not export snippets: \(error.localizedDescription)"
         }
     }
 }
