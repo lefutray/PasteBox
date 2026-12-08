@@ -43,3 +43,17 @@ Clips marked concealed or transient (as password managers mark them) are never r
 - Clips over about 20 MB are skipped, because each change rewrites the whole history file.
 - History is stored unencrypted.
 - The app is ad-hoc signed, so after each rebuild macOS may stop trusting it for Accessibility. Remove PasteBox from the Accessibility list and add it again.
+
+## App icon
+
+`Icon/layers/` holds the icon as Icon Composer layers: 1024×1024, square and unmasked (the system applies the rounded shape), flat, with no shadows or highlights (Liquid Glass adds them), one color per layer so the dark, clear and tinted appearances can recolor each piece. `Icon/PasteBox-preview.svg` is only a preview with an approximate mask.
+
+In Icon Composer (Apple Design Resources, or bundled with Xcode 26+), drag in the layers and group them as follows. The number prefix is the stacking order, 1 at the bottom.
+
+| Group | Layers | Default color | Mono / tinted |
+|---|---|---|---|
+| Back | `1-card-left`, `2-card-right` | white, 55% opacity | light gray |
+| Card | `3-card-front`, `4-card-lines` | white, `#4F6BFF` | white, gray |
+| Tray | `5-tray`, `6-tray-handle` | `#22C7A9`, white | gray, white |
+
+Set the canvas background to a vertical gradient from `#5E7BFF` to `#3B3FD1`, or import `Icon/background.svg`.

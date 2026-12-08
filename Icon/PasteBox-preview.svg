@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- Preview only, not an Icon Composer input: layers stacked on the background, an approximate system mask,
+       and the 55% opacity the back cards are meant to get in Icon Composer. -->
+  <defs><clipPath id="mask"><rect width="1024" height="1024" rx="230"/></clipPath></defs>
+  <g clip-path="url(#mask)">
+    
+  <defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5E7BFF"/><stop offset="1" stop-color="#3B3FD1"/></linearGradient></defs>
+  <rect width="1024" height="1024" fill="url(#bg)"/>
+
+    <g opacity="0.55"><rect x="312" y="246" width="400" height="500" rx="64" fill="#FFFFFF" transform="rotate(-14 512 746)"/><rect x="312" y="246" width="400" height="500" rx="64" fill="#FFFFFF" transform="rotate(14 512 746)"/></g>
+    <rect x="312" y="196" width="400" height="520" rx="64" fill="#FFFFFF"/><rect x="384" y="290" width="256" height="56" rx="28" fill="#4F6BFF"/><rect x="384" y="386" width="176" height="56" rx="28" fill="#4F6BFF"/><rect x="176" y="524" width="672" height="296" rx="88" fill="#22C7A9"/><rect x="416" y="640" width="192" height="56" rx="28" fill="#FFFFFF"/>
+  </g>
+</svg>
